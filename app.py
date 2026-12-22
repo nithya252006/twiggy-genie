@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from mcp.server.fastmcp import FastMCP, Context
 from starlette.responses import JSONResponse
 
-load = lambda n: json.load(open(f"data/{n}.json"))
+load = lambda n: json.load(open(f"{n}.json"))
 RESTS = {r["id"]: r for r in load("restaurants")}
 DISHES = {d["id"]: d for d in load("dishes")}
 ALLERGENS = {a for d in DISHES.values() for a in d["allergens"]}
