@@ -50,6 +50,7 @@ async def agent(token, uid, profile, text):
     turn = [{"role": "user", "content": text}]
     history = [m for t in s["turns"][-3:] for m in t]
     reply = "I couldn't finish that. Please try again."
+    used = [0, 0]  # prompt and completion tokens, for the eval cost estimate
     async with httpx.AsyncClient(timeout=30) as c:
         for _ in range(8):
             # Busy or rate-limited: try the next model instead of failing the user.
@@ -71,6 +72,8 @@ async def agent(token, uid, profile, text):
                 reply = "The AI service is busy. Please try again shortly."
                 turn = turn[:1]
                 break
+            u = r.json().get("usage", {})
+            used = [used[0] + u.get("prompt_tokens", 0), used[1] + u.get("completion_tokens", 0)]
             msg = r.json()["choices"][0]["message"]
             msg.pop("reasoning", None)  # Groq does not accept this back
             turn.append(msg)
@@ -90,7 +93,7 @@ async def agent(token, uid, profile, text):
     if turn[-1].get("role") != "assistant" or turn[-1].get("tool_calls"):
         turn = [turn[0], {"role": "assistant", "content": reply}]
     s["turns"] = s["turns"][-5:] + [turn]
-    yield {"reply": reply}
+    yield {"reply": reply, "usage": used}
 
 @mcp.custom_route("/", methods=["GET"])
 async def home(req):
