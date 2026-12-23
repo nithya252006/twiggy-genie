@@ -48,19 +48,25 @@ async def agent(token, uid, profile, text):
     turn = [{"role": "user", "content": text}]
     history = [m for t in s["turns"][-6:] for m in t]
     reply = "I couldn't finish that. Please try again."
-    async with httpx.AsyncClient(timeout=60) as c:
+    async with httpx.AsyncClient(timeout=30) as c:
         for _ in range(8):
             # Busy or rate-limited: try the next model instead of failing the user.
+            r = None
             for model in (MODEL, "gemini-3.7-flash", "gemini-3.6-flash"):
-                r = await c.post(LLM_URL, headers={"Authorization": f"Bearer {os.getenv('GEMINI_API_KEY', '')}"},
-                                 json={"model": model, "tools": tools,
-                                       "messages": [{"role": "system", "content": system}, *history, *turn]})
+                try:
+                    r = await c.post(LLM_URL, headers={"Authorization": f"Bearer {os.getenv('GEMINI_API_KEY', '')}"},
+                                     json={"model": model, "tools": tools, "reasoning_effort": "low",
+                                           "messages": [{"role": "system", "content": system}, *history, *turn]})
+                except httpx.TimeoutException:
+                    print("LLM timeout", model, flush=True)
+                    r = None
+                    continue
                 if r.status_code not in (429, 500, 503):
                     break
                 print("LLM busy", model, r.status_code, flush=True)
-            if r.status_code != 200:
-                print("LLM error", r.status_code, r.text[:500], flush=True)
-                reply = f"The AI service returned error {r.status_code}. Please try again shortly."
+            if r is None or r.status_code != 200:
+                print("LLM error", r.status_code if r is not None else "timeout", r.text[:500] if r is not None else "", flush=True)
+                reply = "The AI service is busy. Please try again shortly."
                 turn = turn[:1]
                 break
             msg = r.json()["choices"][0]["message"]
@@ -106,6 +112,6 @@ async def chat(req):
             async for event in agent(header.removeprefix("Bearer "), uid, profile, text):
                 yield json.dumps(event) + "\n"
         except Exception as e:
-            print("chat error", repr(e), flush=True)
+            print("chat error", repr(e), getattr(e, "_request", None), flush=True)
             yield json.dumps({"reply": "Something went wrong. Please try again."}) + "\n"
     return StreamingResponse(stream(), media_type="application/x-ndjson")
