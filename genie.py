@@ -50,9 +50,14 @@ async def agent(token, uid, profile, text):
     reply = "I couldn't finish that. Please try again."
     async with httpx.AsyncClient(timeout=60) as c:
         for _ in range(8):
-            r = await c.post(LLM_URL, headers={"Authorization": f"Bearer {os.getenv('GEMINI_API_KEY', '')}"},
-                             json={"model": MODEL, "tools": tools,
-                                   "messages": [{"role": "system", "content": system}, *history, *turn]})
+            # Busy or rate-limited: try the next model instead of failing the user.
+            for model in (MODEL, "gemini-3.7-flash", "gemini-3.6-flash"):
+                r = await c.post(LLM_URL, headers={"Authorization": f"Bearer {os.getenv('GEMINI_API_KEY', '')}"},
+                                 json={"model": model, "tools": tools,
+                                       "messages": [{"role": "system", "content": system}, *history, *turn]})
+                if r.status_code not in (429, 500, 503):
+                    break
+                print("LLM busy", model, r.status_code, flush=True)
             if r.status_code != 200:
                 print("LLM error", r.status_code, r.text[:500], flush=True)
                 reply = f"The AI service returned error {r.status_code}. Please try again shortly."
