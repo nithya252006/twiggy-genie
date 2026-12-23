@@ -1,2 +1,3 @@
 mcp>=1.10,<2
 uvicorn
+psycopg[binary,pool]

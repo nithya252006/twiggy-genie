@@ -1,4 +1,6 @@
-import json, math, os, sqlite3, secrets, hashlib, time
+import json, math, os, secrets, hashlib, time
+import psycopg
+from psycopg_pool import ConnectionPool
 from datetime import datetime, timezone, timedelta
 from pydantic import BaseModel
 from mcp.server.fastmcp import FastMCP, Context
@@ -9,13 +11,19 @@ RESTS = {r["id"]: r for r in load("restaurants")}
 DISHES = {d["id"]: d for d in load("dishes")}
 ALLERGENS = {a for d in DISHES.values() for a in d["allergens"]}
 DIETS = {"veg", "jain", "eggetarian", "nonveg"}
-db = sqlite3.connect(os.getenv("DB", "twiggy.db"), check_same_thread=False, isolation_level=None)
-db.executescript("""
-create table if not exists users(id integer primary key, email text unique, pw text, token text, profile text);
-create table if not exists cart(user int, dish text, qty int, primary key(user,dish));
-create table if not exists confirms(id text primary key, user int, cart text, total int, expires real);
-create table if not exists orders(id integer primary key, user int, items text, total int, placed real, cancelled int default 0);
-""")
+pool = ConnectionPool(os.environ["DATABASE_URL"], min_size=1, max_size=4, open=True,
+                      check=ConnectionPool.check_connection,  # Neon drops idle connections
+                      kwargs={"autocommit": True, "prepare_threshold": None})
+def q(sql, args=()):
+    with pool.connection() as c:
+        return c.execute(sql, args)
+for table in [
+    "users(id serial primary key, email text unique, pw text, token text, profile text)",
+    "cart(uid int, dish text, qty int, primary key(uid,dish))",
+    "confirms(id text primary key, uid int, cart text, total int, expires double precision)",
+    "orders(id serial primary key, uid int, items text, total int, placed double precision, cancelled int default 0)",
+]:
+    q("create table if not exists " + table)
 sha = lambda s: hashlib.sha256(s.encode()).hexdigest()
 
 # ---------- profile and guardrails ----------
@@ -59,12 +67,12 @@ def eta(u, r, prep):
 def register(email, password, profile):
     token, salt = secrets.token_urlsafe(32), secrets.token_hex(8)
     pw = salt + ":" + hashlib.scrypt(password.encode(), salt=salt.encode(), n=2**14, r=8, p=1).hex()
-    db.execute("insert into users(email,pw,token,profile) values(?,?,?,?)",
+    q("insert into users(email,pw,token,profile) values(%s,%s,%s,%s)",
                (email, pw, sha(token), json.dumps(clean_profile(profile))))
     return token
 
 def auth(header):
-    row = db.execute("select id,profile from users where token=?", (sha(header.removeprefix("Bearer ").strip()),)).fetchone()
+    row = q("select id,profile from users where token=%s", (sha(header.removeprefix("Bearer ").strip()),)).fetchone()
     if not row: raise ValueError("missing or invalid bearer token")
     return row[0], json.loads(row[1])
 
@@ -83,7 +91,7 @@ def search(u, query="", cuisine="", max_price=0, min_rating=0.0, max_eta=0, min_
     return sorted(out, key=lambda d: (-d["rating"], d["price"]))[:limit]
 
 def lines(uid):
-    return db.execute("select dish,qty from cart where user=? order by dish", (uid,)).fetchall()
+    return q("select dish,qty from cart where uid=%s order by dish", (uid,)).fetchall()
 
 class Item(BaseModel):
     dish_id: str
@@ -108,7 +116,7 @@ def view(uid):
     return Cart(items=items, total=sum(i.price * i.quantity for i in items))
 
 def order_view(uid, oid):
-    row = db.execute("select total,placed,cancelled from orders where id=? and user=?", (oid, uid)).fetchone()
+    row = q("select total,placed,cancelled from orders where id=%s and uid=%s", (oid, uid)).fetchone()
     if not row: raise ValueError("order not found")
     step = min(int((time.time() - row[1]) // 60), 4)  # simulator: one stage per minute
     status = "CANCELLED" if row[2] else ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"][step]
@@ -141,8 +149,8 @@ def add_to_cart(ctx: Context, dish_id: str, quantity: int = 1) -> Cart:
         if not is_open(RESTS[d["restaurant_id"]]): raise ValueError("restaurant is closed")
         if any(DISHES[i]["restaurant_id"] != d["restaurant_id"] for i, _ in lines(uid)):
             raise ValueError("cart has another restaurant's dishes; set those to 0 first")
-        db.execute("insert or replace into cart values(?,?,?)", (uid, dish_id, quantity))
-    else: db.execute("delete from cart where user=? and dish=?", (uid, dish_id))
+        q("insert into cart values(%s,%s,%s) on conflict (uid,dish) do update set qty=excluded.qty", (uid, dish_id, quantity))
+    else: q("delete from cart where uid=%s and dish=%s", (uid, dish_id))
     return view(uid)
 
 @mcp.tool()
@@ -161,7 +169,7 @@ def preview_order(ctx: Context) -> Preview:
     """Show this to the user and wait for a yes before place_order."""
     uid, u = me(ctx); validate(uid, u)
     c, cid = view(uid), secrets.token_urlsafe(12)
-    db.execute("insert into confirms values(?,?,?,?,?)", (cid, uid, json.dumps(lines(uid)), c.total, time.time() + 300))
+    q("insert into confirms values(%s,%s,%s,%s,%s)", (cid, uid, json.dumps(lines(uid)), c.total, time.time() + 300))
     r = RESTS[DISHES[c.items[0].dish_id]["restaurant_id"]]
     return Preview(**c.model_dump(), confirmation_id=cid, eta_minutes=eta(u, r, max(DISHES[i.dish_id]["prep_minutes"] for i in c.items)),
                    over_budget=c.total > u["budget"], needs_large_order_confirmation=c.total > 2000)
@@ -170,13 +178,13 @@ def preview_order(ctx: Context) -> Preview:
 def place_order(ctx: Context, confirmation_id: str, confirm_large_order: bool = False) -> Order:
     """Place the previewed cart. Set confirm_large_order only after the user separately approves a total above 2000."""
     uid, u = me(ctx); validate(uid, u)
-    row = db.execute("select cart,total,expires from confirms where id=? and user=?", (confirmation_id, uid)).fetchone()
+    row = q("select cart,total,expires from confirms where id=%s and uid=%s", (confirmation_id, uid)).fetchone()
     if not row or row[2] < time.time() or row[0] != json.dumps(lines(uid)):
         raise ValueError("invalid or expired confirmation; call preview_order again")
     if row[1] > 2000 and not confirm_large_order: raise ValueError("total is above 2000; ask the user again")
-    db.execute("delete from confirms where id=?", (confirmation_id,))
-    oid = db.execute("insert into orders(user,items,total,placed) values(?,?,?,?)", (uid, row[0], row[1], time.time())).lastrowid
-    db.execute("delete from cart where user=?", (uid,))
+    q("delete from confirms where id=%s", (confirmation_id,))
+    oid = q("insert into orders(uid,items,total,placed) values(%s,%s,%s,%s) returning id", (uid, row[0], row[1], time.time())).fetchone()[0]
+    q("delete from cart where uid=%s", (uid,))
     return order_view(uid, oid)
 
 @mcp.tool()
@@ -189,7 +197,7 @@ def cancel_order(ctx: Context, order_id: int) -> Order:
     """Cancel before preparation starts."""
     uid = me(ctx)[0]
     if order_view(uid, order_id).status not in ("PLACED", "ACCEPTED"): raise ValueError("too late to cancel")
-    db.execute("update orders set cancelled=1 where id=?", (order_id,))
+    q("update orders set cancelled=1 where id=%s", (order_id,))
     return order_view(uid, order_id)
 
 # ---------- HTTP ----------
@@ -197,7 +205,7 @@ def route(path, methods):
     def wrap(fn):
         async def handler(req):
             try: return JSONResponse(await fn(req))
-            except sqlite3.IntegrityError: return JSONResponse({"error": "email already used"}, 409)
+            except psycopg.errors.UniqueViolation: return JSONResponse({"error": "email already used"}, 409)
             except (ValueError, KeyError, TypeError) as e: return JSONResponse({"error": str(e)}, 400)
         mcp.custom_route(path, methods=methods)(handler)
     return wrap
@@ -215,12 +223,12 @@ async def signup(req):
 @route("/api/login", ["POST"])
 async def login(req):
     b = await req.json()
-    row = db.execute("select id,pw from users where email=?", (b["email"],)).fetchone()
+    row = q("select id,pw from users where email=%s", (b["email"],)).fetchone()
     if row:
         salt, h = row[1].split(":")
         if secrets.compare_digest(h, hashlib.scrypt(b["password"].encode(), salt=salt.encode(), n=2**14, r=8, p=1).hex()):
             token = secrets.token_urlsafe(32)
-            db.execute("update users set token=? where id=?", (sha(token), row[0]))
+            q("update users set token=%s where id=%s", (sha(token), row[0]))
             return {"token": token}
     raise ValueError("wrong email or password")
 
