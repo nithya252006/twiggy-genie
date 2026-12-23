@@ -232,5 +232,5 @@ async def login(req):
             return {"token": token}
     raise ValueError("wrong email or password")
 
-import genie  # web chat routes
+import genie, rest  # web chat and REST routes
 app = mcp.streamable_http_app()
