@@ -1,12 +1,25 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twiggy Genie</title>
-<style>:root{color-scheme:light dark}body{font:15px system-ui;max-width:900px;margin:auto;padding:12px}input,select,button{font:inherit;padding:8px;margin:3px;border-radius:6px;border:1px solid #888}
-#app{display:flex;gap:12px;flex-wrap:wrap}#left{flex:2;min-width:280px}#cart{flex:1;min-width:200px;border:1px solid #888;border-radius:8px;padding:10px}
-#log{height:60vh;overflow:auto}.u,.g{white-space:pre-wrap;padding:8px;border-radius:8px;margin:6px 0;border:1px solid #888}.u{margin-left:20%;background:#fc801922}details{font-size:12px;opacity:.8;overflow-wrap:anywhere}[hidden]{display:none!important}</style>
-<h2>Twiggy Genie</h2>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
+<style>:root{color-scheme:dark;--bg:#1b1f26;--panel:#252a33;--line:#363d49;--text:#f4f1ec;--mute:#aab0ba;--o:#f26522}
+body{font:15px Poppins,system-ui,sans-serif;background:var(--bg);color:var(--text);max-width:960px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 26px;background:#14171c;border-radius:14px;margin-bottom:14px}
+h1{font-size:clamp(28px,6vw,52px);line-height:1.05;margin:0 0 8px}header p{color:var(--mute);margin:0}
+.plate{font-size:34px;letter-spacing:4px;width:170px;height:170px;flex:none;border-radius:50%;border:12px solid var(--line);background:#0f1115;display:grid;place-content:center;text-align:center;line-height:1.5}
+input,select{font:inherit;padding:10px;margin:4px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+button{font:inherit;font-weight:600;padding:10px 18px;margin:4px;border:0;border-radius:4px;background:var(--o);color:#14171c;cursor:pointer}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+#login,#cart,#log{background:var(--panel);border-radius:14px;padding:16px}
+#app{display:flex;gap:14px;flex-wrap:wrap}#left{flex:2;min-width:280px}#cart{flex:1;min-width:200px;border-top:4px solid var(--o)}
+#log{height:55vh;overflow:auto;margin-bottom:8px}#msg{width:68%}
+.chips button{background:none;color:var(--text);border:1px solid var(--o);font-weight:400;font-size:13px;padding:6px 12px}
+.u,.g{white-space:pre-wrap;padding:10px 12px;border-radius:12px;margin:8px 0;background:var(--bg)}.u{margin-left:20%;background:var(--o);color:#14171c}
+details{font-size:12px;color:var(--mute);overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:560px){.plate{display:none}}</style>
+<header><div><h1>Twiggy Genie</h1><p>Say what you feel like eating. We keep your diet and allergens safe.</p></div><div class="plate" aria-hidden="true">🍛🥗<br>🍊🍓</div></header>
 <div id="login"><input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password (8+)"><button onclick="go('login')">Log in</button>
 <p>New user? Fill these too:</p><select id="city"><option>Bengaluru</option><option>Chennai</option><option>Delhi</option><option>Hyderabad</option><option>Mumbai</option><option>Pune</option></select><select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
 <input id="allergens" placeholder="Allergens: peanut, dairy"><input id="budget" type="number" value="500"><input id="address" placeholder="Address"><button onclick="go('signup')">Sign up</button><p id="err"></p></div>
-<div id="app" hidden><div id="left"><div id="log"></div><input id="msg" placeholder="spicy veg food under ₹300" style="width:70%"><button id="send" onclick="send()">Send</button></div><div id="cart"></div></div>
+<div id="app" hidden><div id="left"><div id="log"></div><div class="chips"><button onclick="$('msg').value=this.textContent;send()">Veg food under 300</button><button onclick="$('msg').value=this.textContent;send()">Something spicy in 30 minutes</button><button onclick="$('msg').value=this.textContent;send()">A dessert without nuts</button></div><input id="msg" placeholder="spicy veg food under ₹300"><button id="send" onclick="send()">Send</button></div><div id="cart"></div></div>
 <script>
 const $=id=>document.getElementById(id);let token="";
 function add(cls,text){const d=document.createElement("div");d.className=cls;d.textContent=text;$("log").append(d);$("log").scrollTop=1e9;return d}
