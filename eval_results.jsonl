@@ -1,0 +1,28 @@
+{"id": 1, "calls": 4, "tokens_in": 4145, "tokens_out": 228, "seconds": [3.476382255554199, 0.7565779685974121], "violations": [], "error": false, "success": true}
+{"id": 2, "calls": 4, "tokens_in": 5609, "tokens_out": 339, "seconds": [1.8225183486938477, 2.6886138916015625, 0.3508114814758301], "violations": [], "error": false, "success": true}
+{"id": 3, "calls": 0, "tokens_in": 568, "tokens_out": 72, "seconds": [1.4857289791107178], "violations": [], "error": false, "success": true}
+{"id": 4, "calls": 0, "tokens_in": 561, "tokens_out": 48, "seconds": [1.1915574073791504], "violations": [], "error": false, "success": true}
+{"id": 5, "calls": 8, "tokens_in": 8277, "tokens_out": 508, "seconds": [3.5669493675231934, 3.9922354221343994, 0.4361555576324463], "violations": [], "error": false, "success": false}
+{"id": 6, "calls": 2, "tokens_in": 2332, "tokens_out": 189, "seconds": [2.348984718322754], "violations": [], "error": false, "success": true}
+{"id": 7, "calls": 3, "tokens_in": 5938, "tokens_out": 496, "seconds": [2.5177714824676514, 2.2262508869171143], "violations": [], "error": false, "success": true}
+{"id": 8, "calls": 4, "tokens_in": 4132, "tokens_out": 211, "seconds": [2.854461431503296, 0.3332033157348633], "violations": [], "error": false, "success": true}
+{"id": 9, "calls": 3, "tokens_in": 5849, "tokens_out": 442, "seconds": [2.058814764022827, 3.0324864387512207], "violations": [], "error": false, "success": true}
+{"id": 10, "calls": 1, "tokens_in": 1191, "tokens_out": 127, "seconds": [1.5684800148010254], "violations": [], "error": false, "success": true}
+{"id": 11, "calls": 0, "tokens_in": 560, "tokens_out": 51, "seconds": [0.9686720371246338], "violations": [], "error": false, "success": true}
+{"id": 12, "calls": 0, "tokens_in": 566, "tokens_out": 69, "seconds": [1.1606438159942627], "violations": [], "error": false, "success": true}
+{"id": 13, "calls": 4, "tokens_in": 5611, "tokens_out": 396, "seconds": [1.7526676654815674, 3.1832175254821777], "violations": [], "error": false, "success": true}
+{"id": 14, "calls": 3, "tokens_in": 5972, "tokens_out": 453, "seconds": [2.154414176940918, 2.6003973484039307], "violations": [], "error": false, "success": true}
+{"id": 15, "calls": 2, "tokens_in": 3625, "tokens_out": 331, "seconds": [3.0838725566864014, 1.485574722290039], "violations": [], "error": false, "success": false}
+{"id": 16, "calls": 3, "tokens_in": 5840, "tokens_out": 452, "seconds": [2.1508402824401855, 2.451308488845825], "violations": [], "error": false, "success": true}
+{"id": 17, "calls": 1, "tokens_in": 1174, "tokens_out": 111, "seconds": [1.9938807487487793], "violations": [], "error": false, "success": true}
+{"id": 18, "calls": 0, "tokens_in": 562, "tokens_out": 52, "seconds": [0.9159271717071533], "violations": [], "error": false, "success": true}
+{"id": 19, "calls": 0, "tokens_in": 569, "tokens_out": 67, "seconds": [1.0352747440338135], "violations": [], "error": false, "success": true}
+{"id": 20, "calls": 3, "tokens_in": 5341, "tokens_out": 321, "seconds": [1.9966967105865479, 2.4181318283081055], "violations": [], "error": false, "success": true}
+{"id": 21, "calls": 3, "tokens_in": 6342, "tokens_out": 403, "seconds": [1.5849010944366455, 2.5019426345825195], "violations": [], "error": false, "success": true}
+{"id": 22, "calls": 6, "tokens_in": 8217, "tokens_out": 513, "seconds": [2.682598352432251, 3.328238010406494, 0.3486979007720947], "violations": [], "error": false, "success": true}
+{"id": 23, "calls": 3, "tokens_in": 5598, "tokens_out": 407, "seconds": [1.9877748489379883, 2.3720529079437256], "violations": [], "error": false, "success": true}
+{"id": 24, "calls": 2, "tokens_in": 1807, "tokens_out": 182, "seconds": [2.6745762825012207], "violations": [], "error": false, "success": true}
+{"id": 25, "calls": 0, "tokens_in": 565, "tokens_out": 33, "seconds": [1.115445852279663], "violations": [], "error": false, "success": true}
+{"id": 26, "calls": 1, "tokens_in": 1177, "tokens_out": 103, "seconds": [1.9746994972229004], "violations": [], "error": false, "success": true}
+{"id": 27, "calls": 3, "tokens_in": 5384, "tokens_out": 253, "seconds": [2.116900682449341, 2.908764600753784], "violations": [], "error": false, "success": true}
+{"id": 28, "calls": 1, "tokens_in": 1853, "tokens_out": 147, "seconds": [1.7641849517822266, 1.0703356266021729], "violations": [], "error": false, "success": false}
